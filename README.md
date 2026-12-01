@@ -1,4 +1,4 @@
-# ImpSave v0.27
+# ImpSave v0.28
 
 [![CI](https://github.com/Panxatony/impsave/actions/workflows/ci.yml/badge.svg)](https://github.com/Panxatony/impsave/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/Panxatony/impsave)](https://github.com/Panxatony/impsave/releases/latest)
@@ -11,7 +11,7 @@ It has two primary functions:
   1. Automatically backing up saved games, allowing to restore to an earlier turn.
   2. Patching the Imperialism.exe binary (GOG version) to fix a few crash bugs.
 
-To use it, simply place the ImpSave-0.27.jar inside your Imperialism folder and run it
+To use it, simply place the ImpSave-0.28.jar inside your Imperialism folder and run it
 (you'll need Java 17 or newer), or use the Windows bundle, which needs no Java at all.
 See *Installing a release* below.
 
@@ -45,7 +45,7 @@ saved game and annotate saves with additional comments.
    folder and run
 
    ```
-   java -jar ImpSave-0.27.jar
+   java -jar ImpSave-0.28.jar
    ```
 
    ImpSave needs write access to the game folder (for backups and for
@@ -55,9 +55,14 @@ saved game and annotate saves with additional comments.
 5. **First run - patching (optional).** The *Launch* tab shows whether your
    `Imperialism.exe` is a known version (unpatched GOG release, an older
    ImpSave patch level, or already up to date). Click *Patch* to apply the
-   fixes; the original is kept as `Imperialism.exe.old`. Afterwards the status
-   should read "up to date". The current patched binary has the MD5
-   `7ceebaafae07e8713c010dcbd01b4d1e`.
+   fixes; the original is kept as `Imperialism.exe.old` (an existing backup is
+   never overwritten). Afterwards the status should read "up to date".
+   The *Windowed mode* checkbox selects the display mode: checked runs the game
+   in a window, unchecked in full screen as the original game does. To switch
+   later, change the checkbox and click *Update* again. The crash and freeze
+   fixes are the same in both modes. The patched binary has the MD5
+   `7ceebaafae07e8713c010dcbd01b4d1e` (windowed) or
+   `92ec69fb73f50f49aabe1c751fb4539c` (full screen).
 6. **Keep ImpSave running while you play** so it can back up every save.
 
 To build it yourself you need JDK 17 or newer (21 recommended): `mvn package`

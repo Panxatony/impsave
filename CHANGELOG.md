@@ -3,6 +3,21 @@
 All notable changes to ImpSave are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.28] - 2026-12-01
+
+### Added
+- Full screen option: a *Windowed mode* checkbox next to *Update*. Unchecked,
+  ImpSave writes the original GOG bytes back to the three windowed-mode
+  locations, so the game runs in full screen again with all crash and freeze
+  fixes. Both modes count as up to date (MD5 `7ceebaafae07e8713c010dcbd01b4d1e`
+  windowed, `92ec69fb73f50f49aabe1c751fb4539c` full screen); switching is
+  possible at any time and yields the same binary from every known version.
+
+### Changed
+- `Imperialism.exe.old` is only written if it does not exist yet, so the
+  original GOG binary is no longer replaced by a patched one when updating or
+  switching modes.
+
 ## [0.27] - 2026-10-26
 
 ### Fixed
@@ -75,6 +90,7 @@ Last upstream release by asvitkine; see
 <https://github.com/asvitkine/impsave/releases/tag/v0.24>. Earlier history is
 not tracked in this file.
 
+[0.28]: https://github.com/Panxatony/impsave/releases/tag/v0.28
 [0.27]: https://github.com/Panxatony/impsave/releases/tag/v0.27
 [0.26]: https://github.com/Panxatony/impsave/releases/tag/v0.26
 [0.25]: https://github.com/Panxatony/impsave/releases/tag/v0.25
