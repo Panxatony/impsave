@@ -28,7 +28,13 @@ class PatchTableTest {
 	private static final int TEXT_VA_HI = 0x63DE95;
 
 	private static List<int[]> regions() {
-		Map<Integer, String> patches = Patcher.getPatches().entries();
+		List<int[]> all = regions(true);
+		all.addAll(regions(false));
+		return all;
+	}
+
+	private static List<int[]> regions(boolean windowed) {
+		Map<Integer, String> patches = Patcher.getPatches(windowed).entries();
 		assertFalse(patches.isEmpty(), "patch table must not be empty");
 		List<int[]> regions = new ArrayList<>();
 		for (Map.Entry<Integer, String> e : patches.entrySet()) {
@@ -66,7 +72,11 @@ class PatchTableTest {
 
 	@Test
 	void patchesDoNotOverlap() {
-		List<int[]> regions = regions();
+		patchesDoNotOverlap(regions(true));
+		patchesDoNotOverlap(regions(false));
+	}
+
+	private static void patchesDoNotOverlap(List<int[]> regions) {
 		for (int i = 1; i < regions.size(); i++) {
 			int[] prev = regions.get(i - 1), cur = regions.get(i);
 			assertTrue(prev[0] + prev[1] <= cur[0],
@@ -89,5 +99,22 @@ class PatchTableTest {
 		assertTrue(Patcher.knownVersionCount() >= 2, "at least the GOG base and one patched version must be registered");
 		assertEquals(32, Patcher.latestMd5().length(), "MD5 must be 32 hex characters");
 		assertTrue(Patcher.latestMd5().matches("[0-9a-f]{32}"));
+		assertTrue(Patcher.LATEST_FULLSCREEN_MD5.matches("[0-9a-f]{32}"));
+		assertFalse(Patcher.LATEST_FULLSCREEN_MD5.equals(Patcher.latestMd5()), "both modes must yield different binaries");
+	}
+
+	@Test
+	void fullScreenRestoresEveryWindowedModeByte() {
+		// Every byte the windowed variant writes but the common fixes don't must be
+		// written back by the full screen variant, or switching modes would leave
+		// windowed-mode code behind and produce an unknown binary.
+		Map<Integer, String> windowed = Patcher.getPatches(true).entries();
+		Map<Integer, String> fullScreen = Patcher.getPatches(false).entries();
+		for (Map.Entry<Integer, String> e : windowed.entrySet()) {
+			String other = fullScreen.get(e.getKey());
+			assertTrue(other != null, String.format("full screen variant does not restore 0x%x", e.getKey()));
+			assertEquals(e.getValue().length(), other.length(), String.format("length differs at 0x%x", e.getKey()));
+		}
+		assertEquals(windowed.keySet(), fullScreen.keySet());
 	}
 }

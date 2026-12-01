@@ -15,6 +15,7 @@ public class LaunchPanel extends JPanel implements ActionListener {
 	private JLabel statusLabel;
 	private JButton playButton;
 	private JButton updateButton;
+	private JCheckBox windowedBox;
 	private Patcher patcher;
 
 	public LaunchPanel(File imperialismApp) {
@@ -26,16 +27,23 @@ public class LaunchPanel extends JPanel implements ActionListener {
 		updateButton = new JButton("Update");
 		updateButton.addActionListener(this);
 		updateButton.setEnabled(false);
+		windowedBox = new JCheckBox("Windowed mode", true);
+		windowedBox.setToolTipText("Unchecked: full screen, as in the original game. Click Update to apply a change.");
+		windowedBox.addActionListener(this);
+		windowedBox.setEnabled(false);
 
 		add(statusLabel);
 		add(playButton);
 		add(updateButton);
+		add(windowedBox);
 
 		checkVersion();
 	}
 
 	private void checkVersion() {
 		patcher = new Patcher(imperialismApp);
+		updateButton.setEnabled(false);
+		windowedBox.setEnabled(false);
 		switch (patcher.getState()) {
 		case Patcher.FILE_MISSING:
 			statusLabel.setText("Imperialism not found!");
@@ -43,13 +51,17 @@ public class LaunchPanel extends JPanel implements ActionListener {
 		case Patcher.FILE_OLD:
 			statusLabel.setText("Imperialism needs to be updated.");
 			updateButton.setEnabled(true);
+			windowedBox.setEnabled(true);
 			break;
 		case Patcher.FILE_UNKNOWN:
 			statusLabel.setText("Warning: Unknown Imperialism version.");
 			playButton.setEnabled(true);
 			break;
 		case Patcher.FILE_UP_TO_DATE:
-			statusLabel.setText("Imperialism is up to date!");
+			boolean windowed = Boolean.TRUE.equals(patcher.isWindowed());
+			statusLabel.setText("Imperialism is up to date (" + (windowed ? "windowed" : "full screen") + ")!");
+			windowedBox.setSelected(windowed);
+			windowedBox.setEnabled(true);
 			playButton.setEnabled(true);
 			break;
 		case Patcher.FILE_ERROR:
@@ -60,9 +72,16 @@ public class LaunchPanel extends JPanel implements ActionListener {
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
+		if (e.getSource() == windowedBox) {
+			// Up to date: offer Update only when the selected mode differs from the binary.
+			if (patcher.getState() == Patcher.FILE_UP_TO_DATE) {
+				updateButton.setEnabled(windowedBox.isSelected() != Boolean.TRUE.equals(patcher.isWindowed()));
+			}
+			return;
+		}
 		if (e.getSource() == updateButton) {
 			updateButton.setEnabled(false);
-			if (!patcher.patch()) {
+			if (!patcher.patch(windowedBox.isSelected())) {
 				JOptionPane.showMessageDialog(this, "Patching failed!");
 			} else {
 				JOptionPane.showMessageDialog(this, "Imperialism patched!");

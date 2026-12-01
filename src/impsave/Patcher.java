@@ -7,6 +7,11 @@ public class Patcher {
 	static final int EXPECTED_SIZE = 3133440;
 
 	private static String LATEST_MD5;
+	/**
+	 * MD5 of the current patch table built without Windowed mode (full screen,
+	 * as in the original game). Both this and LATEST_MD5 count as up to date.
+	 */
+	static final String LATEST_FULLSCREEN_MD5 = "92ec69fb73f50f49aabe1c751fb4539c";
 	private static HashSet<String> OLD_MD5S = new HashSet<String>();
 
 	private static final void addMD5(String md5) {
@@ -54,6 +59,8 @@ public class Patcher {
 	private File file;
 	private byte[] data;
 	private int state;
+	/** Display mode of an up-to-date binary; null if not up to date. */
+	private Boolean windowed;
 
 	public Patcher(File file) {
 		this.file = file;
@@ -66,6 +73,10 @@ public class Patcher {
 			String md5 = Utils.bytesToHex(Utils.encodeMD5(data));
 			if (LATEST_MD5.equals(md5)) {
 				state = FILE_UP_TO_DATE;
+				windowed = Boolean.TRUE;
+			} else if (LATEST_FULLSCREEN_MD5.equals(md5)) {
+				state = FILE_UP_TO_DATE;
+				windowed = Boolean.FALSE;
 			} else if (OLD_MD5S.contains(md5)) {
 				state = FILE_OLD;
 			} else {
@@ -79,6 +90,15 @@ public class Patcher {
 	}
 
 	static PatchSet getPatches() {
+		return getPatches(true);
+	}
+
+	/**
+	 * @param windowed true to include the Windowed mode patches; false to
+	 *     restore the original GOG bytes at those addresses (full screen), so
+	 *     that switching modes yields the same binary from any known version.
+	 */
+	static PatchSet getPatches(boolean windowed) {
 		PatchSet patches = new PatchSet();
 
 		// Uninline call to CDib::AttachMemory() from CDib::AttachResource(),
@@ -127,12 +147,18 @@ public class Patcher {
 
 		// Intercept code to SetWindowPlacement() for the initial window to unset WPF_RESTORETOMAXIMIZED and to
 		// set window style flags (via SetWindowLong()) to 0x17CA0000 to enable Windowed mode.
-		patches.addJmpPatch(0x60867c, 0x47c14d, "C7400801000000FF15B4B26A00680000CA176AF0FF761CFF1558B46A00C20400");
 		// Insert a retn 8 in place of SetWindowPlacement() when going to background, so the changes stick,
 		// as otherwise Imperialism sets WPF_RESTORETOMAXIMIZED on background.
-		patches.addPatch(0x408CE7, "c20800");
-		// TODO: Make Windowed mode optional somehow?
+		// Optional: without it, the original bytes of the GOG release are written back (full screen).
 		// TODO: Center window.
+		if (windowed) {
+			patches.addJmpPatch(0x60867c, 0x47c14d, "C7400801000000FF15B4B26A00680000CA176AF0FF761CFF1558B46A00C20400");
+			patches.addPatch(0x408CE7, "c20800");
+		} else {
+			patches.addPatch(0x60867c, "FF15B4B26A");
+			patches.addPatch(0x47c14d, "CE89560CE8035FF8FF5FB8010000005EC20800ECC04700F5C04700FEC0470007");
+			patches.addPatch(0x408CE7, "E9A4CF");
+		}
 
 		// Fix two "Application Hang" (AppHangB1) freezes - the game stops
 		// pumping the message queue and Windows terminates it. Neither shows up
@@ -176,9 +202,21 @@ public class Patcher {
 	}
 
 	public boolean patch() {
+		return patch(true);
+	}
+
+	/**
+	 * Patches the binary to the latest version in the given display mode. The
+	 * previous file is kept as Imperialism.exe.old, but an existing backup is
+	 * never overwritten, so the original GOG binary survives mode switches.
+	 */
+	public boolean patch(boolean windowed) {
 		try {
-			writeFile(file.getAbsolutePath() + ".old", data);
-			getPatches().apply(data);
+			File backup = new File(file.getAbsolutePath() + ".old");
+			if (!backup.exists()) {
+				writeFile(backup.getAbsolutePath(), data);
+			}
+			getPatches(windowed).apply(data);
 			writeFile(file.getAbsolutePath(), data);
 		} catch (IOException e) {
 			e.printStackTrace();
@@ -195,5 +233,10 @@ public class Patcher {
 
 	public int getState() {
 		return state;
+	}
+
+	/** True/false for an up-to-date binary in windowed/full screen mode, else null. */
+	public Boolean isWindowed() {
+		return windowed;
 	}
 }
